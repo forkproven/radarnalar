@@ -40,5 +40,13 @@ with date, agent, model, files, commits, and test results before/after.
   BTC breakout up 2.60x +1.8182%, ETH unusual volume 3.40x, SOL none,
   BNB breakout down 2.4691% below range, all stale-labelled.
 - README corrected: RadarNalar is a deterministic rule-based tool, not
-  an inference agent; no model runs inside it. Nexus is the build
-  environment; usage proof goes through the submission form.
+  an inference agent; no model runs inside it.
+- Later final pass: `--summary` one-line-per-symbol table added, the
+  synthetic fixture is labelled as hand-written test data (not recorded
+  market data), and tests are 12/12 passing.
+- Nexus honesty: account `ikhsanjr11` was created on 20 Dec 2026.
+  Redeeming the Nexus Pass requires a card check ($1 hold, then
+  $8/month) that the author cannot complete without a credit card.
+  The organizers were emailed on 20 Dec night asking for card-free
+  activation or alternative proof. No Nexus usage beyond account
+  creation is claimed.

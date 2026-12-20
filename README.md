@@ -4,8 +4,10 @@
 
 No model runs inside RadarNalar: every number is computed from public
 candles with transparent rules, so a judge can reproduce each alert by
-hand. Fireworks Nexus (open-weight) is the development environment for
-this build; the shipped signal engine itself is rule-based by design.
+hand. The core engine was written before Nexus access was active (see
+NEXUS_LOG.md); Nexus-assisted work is logged there task by task with
+agent, model, and commit. The shipped signal engine is rule-based by
+design.
 
 Built new during the Fireworks Ultra-fast Buildathon (14–20 Dec 2026),
 Indie track, open-weight models only, by Muhammad Ikhsan (solo).
@@ -36,11 +38,16 @@ spot klines (no API key).
 
 ```bash
 python3 radarnalar.py                 # live public data
-python3 radarnalar.py --fixture data/sample.json --no-history
+python3 radarnalar.py --fixture data/sample.json --no-history   # synthetic test data
+python3 radarnalar.py --summary                                # one-line table
 python3 -m unittest discover -s tests -v
 ```
 
-Python 3 standard library only — no dependencies. Tests (11) cover breakout up/down, unusual volume, quiet market, stale labelling, too-few-candles rejection, the exact prior-24 baseline, age-from-close, simultaneous breakout+volume, invalid-candle rejection, and zero-median volume.
+Python 3 standard library only — no dependencies. Tests (12) cover breakout up/down, unusual volume, quiet market, stale labelling, too-few-candles rejection, the exact prior-24 baseline, age-from-close, simultaneous breakout+volume, invalid-candle rejection, zero-median volume, and the summary table.
+
+`data/sample.json` is **synthetic data written by hand for tests** — it is
+not recorded market data, and its alerts are labelled `stale` for that
+reason. Live runs fetch real Binance public klines at run time.
 
 ## Honest limits
 
@@ -52,7 +59,10 @@ Python 3 standard library only — no dependencies. Tests (11) cover breakout up
 
 ## Build log
 
-See `NEXUS_LOG.md` for the day-by-day build record. Nexus usage proof
-(account ID + Analytics/Savings screenshot) is provided to the organizers
-through the submission form's private fields; no credentials or dashboard
-data live in this repo.
+See `NEXUS_LOG.md` for the day-by-day build record. Nexus account
+`ikhsanjr11` was created on 20 Dec 2026; redeeming the Nexus Pass is
+blocked by a card check the author cannot complete without a credit
+card, and the organizers were emailed on 20 Dec night asking for
+card-free activation or alternative proof. No Nexus usage beyond
+account creation is claimed, and no credentials or dashboard data live
+in this repo.

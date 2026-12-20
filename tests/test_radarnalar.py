@@ -3,7 +3,12 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from radarnalar import Candle, analyse  # noqa: E402
+from radarnalar import Candle, analyse, main  # noqa: E402
+import contextlib
+import io
+import json
+import tempfile
+import os
 
 NOW = 1_800_000_000.0
 
@@ -75,6 +80,28 @@ class TestRadarNalar(unittest.TestCase):
         a = analyse("BTCUSDT", rows, now=NOW + 3600)
         self.assertEqual(a.volume_ratio, 0.0)
         self.assertIn("no volume ratio is claimed", a.explanation_en)
+
+
+class TestSummaryOutput(unittest.TestCase):
+    def test_summary_table_one_line_per_symbol(self):
+        base = 1_700_000_000
+        rows = {"BTCUSDT": [[int((base + i * 3600) * 1000), "100", "110", "90",
+                              "100", "10"] for i in range(24)]}
+        rows["BTCUSDT"].append([int((base + 24 * 3600) * 1000), "100", "121", "90", "121", "10"])
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump(rows, fh)
+            path = fh.name
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(["--fixture", path, "--no-history", "--summary",
+                           "--symbols", "BTCUSDT"])
+            out = buf.getvalue()
+            self.assertEqual(rc, 0)
+            self.assertIn("range_breakout_up", out)
+            self.assertIn("BTCUSDT", out)
+        finally:
+            os.unlink(path)
 
 
 if __name__ == "__main__":

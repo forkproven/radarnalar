@@ -157,6 +157,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fixture", help="JSON file {symbol: [binance kline rows]} instead of live fetch")
     p.add_argument("--history", default="data/alerts.jsonl")
     p.add_argument("--no-history", action="store_true")
+    p.add_argument("--summary", action="store_true",
+                   help="human-readable one-line-per-symbol table instead of JSON")
     args = p.parse_args(argv)
 
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
@@ -173,7 +175,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{symbol}: skipped ({exc})", file=sys.stderr)
     if not args.no_history and alerts:
         append_history(alerts, Path(args.history))
-    print(json.dumps([asdict(a) for a in alerts], indent=2, ensure_ascii=False))
+    if args.summary:
+        print(f"{'symbol':<10} {'signal':<20} {'close':>10} {'vol':>6} {'status':<6} reason")
+        for a in alerts:
+            reason = a.explanation_en.split(". ", 2)[-1]
+            print(f"{a.symbol:<10} {a.signal:<20} {a.close:>10g} {a.volume_ratio:>5.2f}x "
+                  f"{a.status:<6} {reason}")
+    else:
+        print(json.dumps([asdict(a) for a in alerts], indent=2, ensure_ascii=False))
     return 0 if alerts else 1
 
 
