@@ -29,3 +29,16 @@ hardening and these fixes (15 Dec), alert lifecycle engine
 (detected -> explained -> monitored -> confirmed/invalidated/expired) with
 tests (16 Dec), dashboard (18 Dec). Each Nexus task will be logged here
 with date, agent, model, files, commits, and test results before/after.
+
+## 2026-12-20 (final hardening before submit)
+
+- The four Day-2 known issues are fixed and tested: explicit prior-24
+  baseline, data age from candle close, simultaneous breakout+volume
+  both stated, candle validation + per-symbol error isolation (one bad
+  symbol no longer kills the run). Zero-median volume claims no ratio.
+- Tests: 11/11 passing (was 6/6). Fixture output unchanged:
+  BTC breakout up 2.60x +1.8182%, ETH unusual volume 3.40x, SOL none,
+  BNB breakout down 2.4691% below range, all stale-labelled.
+- README corrected: RadarNalar is a deterministic rule-based tool, not
+  an inference agent; no model runs inside it. Nexus is the build
+  environment; usage proof goes through the submission form.

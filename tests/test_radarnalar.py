@@ -45,6 +45,37 @@ class TestRadarNalar(unittest.TestCase):
         with self.assertRaises(ValueError):
             analyse("BTCUSDT", candles(100, 10)[:5], now=NOW + 3600)
 
+    def test_baseline_is_prior_24_not_whole_window(self):
+        rows = candles(100, 20, n=48)
+        for r in rows[:24]:
+            r.volume = 1000  # older half must not enter the baseline
+        a = analyse("BTCUSDT", rows, now=NOW + 3600)
+        self.assertAlmostEqual(a.volume_ratio, 2.0)
+        self.assertIn("previous 24 candles", a.explanation_en)
+
+    def test_age_measured_from_candle_close(self):
+        a = analyse("BTCUSDT", candles(100, 10), now=NOW + 3600)
+        self.assertAlmostEqual(a.data_age_seconds, 0.0)
+
+    def test_simultaneous_breakout_and_volume_both_stated(self):
+        a = analyse("BTCUSDT", candles(121, 35), now=NOW + 3600)
+        self.assertEqual(a.signal, "range_breakout_up")
+        self.assertIn("also unusual", a.explanation_en)
+
+    def test_invalid_candle_rejected(self):
+        rows = candles(100, 10)
+        rows[3].high, rows[3].low = 80, 90
+        with self.assertRaises(ValueError):
+            analyse("BTCUSDT", rows, now=NOW + 3600)
+
+    def test_zero_median_volume_claims_no_ratio(self):
+        rows = candles(100, 10)
+        for r in rows[:-1]:
+            r.volume = 0
+        a = analyse("BTCUSDT", rows, now=NOW + 3600)
+        self.assertEqual(a.volume_ratio, 0.0)
+        self.assertIn("no volume ratio is claimed", a.explanation_en)
+
 
 if __name__ == "__main__":
     unittest.main()

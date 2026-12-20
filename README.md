@@ -1,6 +1,11 @@
 # RadarNalar
 
-**An agent that explains market signals in plain language — it never predicts prices.**
+**A deterministic tool that explains market signals in plain language — it never predicts prices.**
+
+No model runs inside RadarNalar: every number is computed from public
+candles with transparent rules, so a judge can reproduce each alert by
+hand. Fireworks Nexus (open-weight) is the development environment for
+this build; the shipped signal engine itself is rule-based by design.
 
 Built new during the Fireworks Ultra-fast Buildathon (14–20 Dec 2026),
 Indie track, open-weight models only, by Muhammad Ikhsan (solo).
@@ -15,7 +20,7 @@ what would invalidate the signal. When nothing unusual happens, it says so.
 ## Signals (transparent, reproducible)
 
 1. **Unusual volume** — last completed hourly candle volume vs the median volume of
-   the prior completed candles in the fetched window (flagged at ≥ 2.0× median; the exact 24-candle baseline is Day-2 hardening work, see NEXUS_LOG.md). A breakout takes precedence as the headline signal; the volume ratio is still reported in every alert.
+   the prior 24 completed candles (flagged at ≥ 2.0× median). A breakout takes precedence as the headline signal; a simultaneous unusual volume is still stated in the explanation, and the volume ratio is reported in every alert.
 2. **Range breakout** — last completed close vs the high/low of the prior range,
    with the distance beyond the edge in percent.
 
@@ -35,7 +40,7 @@ python3 radarnalar.py --fixture data/sample.json --no-history
 python3 -m unittest discover -s tests -v
 ```
 
-Python 3 standard library only — no dependencies. Tests cover breakout up/down, unusual volume, quiet market, stale labelling, and too-few-candles rejection.
+Python 3 standard library only — no dependencies. Tests (11) cover breakout up/down, unusual volume, quiet market, stale labelling, too-few-candles rejection, the exact prior-24 baseline, age-from-close, simultaneous breakout+volume, invalid-candle rejection, and zero-median volume.
 
 ## Honest limits
 
@@ -47,6 +52,7 @@ Python 3 standard library only — no dependencies. Tests cover breakout up/down
 
 ## Build log
 
-See `NEXUS_LOG.md` for the day-by-day build record, including the project's
-Nexus-assisted development once Nexus is activated. Nexus usage proof is submitted privately to the organizers
-per the official rules; no credentials or dashboard data live in this repo.
+See `NEXUS_LOG.md` for the day-by-day build record. Nexus usage proof
+(account ID + Analytics/Savings screenshot) is provided to the organizers
+through the submission form's private fields; no credentials or dashboard
+data live in this repo.

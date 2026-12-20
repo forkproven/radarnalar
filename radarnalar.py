@@ -61,7 +61,7 @@ def parse_binance_klines(rows: list) -> list[Candle]:
     ]
 
 
-def fetch_candles(symbol: str, interval: str = "1h", limit: int = 49) -> list[Candle]:
+def fetch_candles(symbol: str, interval: str = "1h", limit: int = 26) -> list[Candle]:
     url = BINANCE_KLINES.format(symbol=symbol, interval=interval, limit=limit)
     req = urllib.request.Request(url, headers={"User-Agent": "RadarNalar/0.1"})
     with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 - fixed public API host
@@ -77,12 +77,21 @@ def analyse(symbol: str, candles: list[Candle], now: float | None = None,
         candles = candles[:-1]
     if len(candles) < 8:
         raise ValueError(f"{symbol}: need at least 8 completed candles, got {len(candles)}")
-    prior, latest = candles[:-1], candles[-1]
+    for c in candles:
+        if not all(v == v and abs(v) != float("inf") for v in
+                   (c.open, c.high, c.low, c.close, c.volume)):
+            raise ValueError(f"{symbol}: non-finite candle value")
+        if min(c.open, c.high, c.low, c.close) <= 0 or c.volume < 0 or c.high < c.low:
+            raise ValueError(f"{symbol}: invalid candle (price<=0, volume<0, or high<low)")
+    # Explicit baseline: the prior 24 completed candles (fewer only when the
+    # fetched window is shorter, which the explanation states honestly).
+    prior, latest = candles[-25:-1], candles[-1]
     median_vol = statistics.median(c.volume for c in prior)
     volume_ratio = latest.volume / median_vol if median_vol > 0 else 0.0
     range_high = max(c.high for c in prior)
     range_low = min(c.low for c in prior)
-    age = max(0.0, now - latest.open_time_ms / 1000.0)
+    # Age is measured from candle close, not open.
+    age = max(0.0, now - (latest.open_time_ms / 1000.0 + interval_seconds))
     status = "fresh" if age <= STALE_AFTER_SECONDS else "stale"
 
     breakout_pct = 0.0
@@ -101,6 +110,14 @@ def analyse(symbol: str, candles: list[Candle], now: float | None = None,
                f"of the previous {len(prior)} candles. Prior range: {range_low:g}–{range_high:g}.")
     base_id = (f"{symbol} ditutup di {latest.close:g}. Volume {volume_ratio:.2f}x median "
                f"{len(prior)} candle sebelumnya. Rentang sebelumnya: {range_low:g}–{range_high:g}.")
+    if median_vol == 0:
+        base_en += " Prior median volume was zero, so no volume ratio is claimed."
+        base_id += " Median volume sebelumnya nol, jadi tidak ada rasio volume yang diklaim."
+    elif signal.startswith("range_breakout") and volume_ratio >= volume_threshold:
+        # Simultaneous breakout + unusual volume: headline is the breakout,
+        # but the volume signal is stated, not hidden.
+        base_en += " Volume was also unusual at the same time."
+        base_id += " Volumenya juga tidak biasa pada saat yang sama."
     if signal == "range_breakout_up":
         expl_en = base_en + f" Price closed {breakout_pct:.2f}% above the prior range high — a breakout, not a prediction."
         expl_id = base_id + f" Harga ditutup {breakout_pct:.2f}% di atas batas atas rentang — ini breakout, bukan ramalan."
@@ -145,13 +162,19 @@ def main(argv: list[str] | None = None) -> int:
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
     fixture = json.loads(Path(args.fixture).read_text()) if args.fixture else None
     alerts = []
+    failures = 0
     for symbol in symbols:
-        candles = parse_binance_klines(fixture[symbol]) if fixture else fetch_candles(symbol)
-        alerts.append(analyse(symbol, candles))
-    if not args.no_history:
+        # Per-symbol isolation: one bad fetch/series must not kill the run.
+        try:
+            candles = parse_binance_klines(fixture[symbol]) if fixture else fetch_candles(symbol)
+            alerts.append(analyse(symbol, candles))
+        except Exception as exc:  # noqa: BLE001 - reported, other symbols continue
+            failures += 1
+            print(f"{symbol}: skipped ({exc})", file=sys.stderr)
+    if not args.no_history and alerts:
         append_history(alerts, Path(args.history))
     print(json.dumps([asdict(a) for a in alerts], indent=2, ensure_ascii=False))
-    return 0
+    return 0 if alerts else 1
 
 
 if __name__ == "__main__":
